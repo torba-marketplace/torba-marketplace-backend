@@ -9,3 +9,16 @@ dependencies = [
     "python-dotenv>=1.2.4",
 ]
 
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+testpaths = ["apps"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
