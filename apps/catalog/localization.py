@@ -1,10 +1,11 @@
-"""Побудова двомовних рядків у формі ``LocalizedText`` фронтенду.
+"""Building bilingual strings in the frontend's ``LocalizedText`` shape.
 
-Фронт порівнює наявність за точним українським рядком
+The frontend compares availability against the exact Ukrainian string
 (`src/components/home/ProductCard.tsx`: ``availability.uk === 'В наявності'``;
-`src/lib/cart-draft.ts`: ``availability.uk !== 'Недоступно'``), тому літерали
-нижче мусять збігатися посимвольно. Так само значущі кінцеві пробіли у
-``deliveryPromise.prefix`` і ``delivery.free`` — фронт склеює їх у один рядок.
+`src/lib/cart-draft.ts`: ``availability.uk !== 'Недоступно'``), so the literals
+below must match character for character. The trailing spaces in
+``deliveryPromise.prefix`` and ``delivery.free`` are significant too: the
+frontend concatenates them into a single string.
 """
 
 from __future__ import annotations
@@ -104,7 +105,7 @@ def availability_text(availability: str, available_from: date | None) -> Localiz
 
 
 def pickup_text(location: object | None) -> LocalizedText | None:
-    """``'Київ, Київська область'`` — місто плюс область."""
+    """``'Київ, Київська область'`` — city plus region."""
     if location is None:
         return None
     return text(

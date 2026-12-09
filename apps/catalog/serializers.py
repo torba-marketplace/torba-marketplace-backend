@@ -1,11 +1,11 @@
-"""Серіалізація моделей у структури фронтенду.
+"""Serialization of models into frontend structures.
 
-Плоскі (не двомовні) поля контракту — ``HomeProduct.title``,
+The flat (non-bilingual) contract fields — ``HomeProduct.title``,
 ``RelatedCard.title``, ``ProductDetail.brand``, ``*.sellerName``,
-``HomeProduct.location`` — віддаються мовою із ``?lang=``; решта полів
-двомовні. Це та сама розвилка, яку фронт лишив відкритою в
-``src/config/locations.ts`` («?lang= vs bilingual payload»): обрано
-двомовний payload плюс ``?lang=`` саме для плоских рядків.
+``HomeProduct.location`` — are returned in the language from ``?lang=``; the
+remaining fields are bilingual. This is the same fork the frontend left open in
+``src/config/locations.ts`` ("?lang= vs bilingual payload"): a bilingual
+payload plus ``?lang=`` for the flat strings was chosen.
 """
 
 from __future__ import annotations

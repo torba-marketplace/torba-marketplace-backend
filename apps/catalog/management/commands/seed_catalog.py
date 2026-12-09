@@ -1,18 +1,20 @@
-"""Наповнення каталогу даними моків фронтенду: ``python manage.py seed_catalog [--reset]``.
+"""Seed the catalog with the frontend mock data: ``python manage.py seed_catalog [--reset]``.
 
-Джерела (`torba-marketplace-frontend/src`): `config/locations.ts`,
+Sources (`torba-marketplace-frontend/src`): `config/locations.ts`,
 `config/categories.ts`, `data/catalog-filters.ts`, `data/catalog-products.ts`,
-`data/home.ts`, `data/product-page.ts`. Числа й рядки перенесено дослівно, а
-генератор каталогу (`createCatalogProducts`) відтворено крок у крок, тому після
-перемикання фронту з моків на API сторінки лишаються ті самі.
+`data/home.ts`, `data/product-page.ts`. Numbers and strings are carried over
+verbatim and the catalog generator (`createCatalogProducts`) is reproduced step
+by step, so once the frontend switches from mocks to the API the pages stay the
+same.
 
-Сід детермінований: жодного ``random`` і жодного ``now()``. Без ``--reset``
-команда робить upsert, тому повторний запуск не плодить дублів.
+The seed is deterministic: no ``random`` and no ``now()``. Without ``--reset``
+the command upserts, so a repeated run does not create duplicates.
 
-Категорії фронту не покривають частину назв із головної («Іграшки»,
-«Текстиль», «Туризм»), тому таким товарам підібрано найближчий листок наявного
-дерева — вигадувати кореневі категорії, яких немає у `config/categories.ts`,
-не можна: вони одразу потрапили б у ``GET /api/categories``.
+The frontend categories do not cover some of the names used on the home page
+(Toys, Textiles, Outdoor), so such products are mapped to the closest existing
+leaf of the tree — inventing root categories that are absent from
+`config/categories.ts` is not allowed: they would immediately show up in
+``GET /api/categories``.
 """
 
 from __future__ import annotations
@@ -525,7 +527,7 @@ BANNERS: tuple[tuple, ...] = (
 
 
 def spec(label_uk: str, label_en: str, value_uk: str, value_en: str | None = None) -> tuple[str, str, str, str]:
-    """Характеристика у вигляді ``(label_uk, label_en, value_uk, value_en)``."""
+    """A spec as ``(label_uk, label_en, value_uk, value_en)``."""
     return (label_uk, label_en, value_uk, value_uk if value_en is None else value_en)
 
 
@@ -709,17 +711,17 @@ CLOTHING_SIZES: tuple[str, ...] = ('S', 'M', 'L', 'XL')
 
 
 def js_round(value: float) -> int:
-    """Еквівалент ``Math.round`` із JS: половина округлюється вгору."""
+    """Equivalent of JS ``Math.round``: halves round up."""
     return math.floor(value + 0.5)
 
 
 def spec_seed(product_id: str) -> int:
-    """Сума кодів символів ідентифікатора — як ``specSeed`` у `product-page.ts`."""
+    """Sum of the identifier character codes — same as ``specSeed`` in `product-page.ts`."""
     return sum(ord(char) for char in product_id)
 
 
 def generated_specs(product_id: str, seller_name: str, root_slug: str) -> tuple[tuple[str, str, str, str], ...]:
-    """Повторює ``specsForProduct`` для товарів без вручну описаних характеристик."""
+    """Replicates ``specsForProduct`` for products without hand-written specs."""
     seed = spec_seed(product_id)
     color = MOCK_COLORS[seed % len(MOCK_COLORS)]
     country = MOCK_COUNTRIES[seed % len(MOCK_COUNTRIES)]
@@ -810,7 +812,7 @@ LEAF_ROOT: dict[str, str] = {
 
 
 def catalog_rows() -> list[dict]:
-    """Відтворює ``createCatalogProducts()`` з `data/catalog-products.ts`."""
+    """Reproduces ``createCatalogProducts()`` from `data/catalog-products.ts`."""
     rows: list[dict] = []
 
     for category_slug, _name_uk, _name_en, children in CATEGORIES:
@@ -877,7 +879,7 @@ def catalog_rows() -> list[dict]:
 
 
 def featured_row() -> dict:
-    """Флагман `kreslo-laguna` зі сторінки товару."""
+    """The `kreslo-laguna` flagship from the product page."""
     return {
         'id': FEATURED_PRODUCT_ID,
         'fields': {
@@ -909,7 +911,7 @@ def featured_row() -> dict:
 
 
 def card_rows() -> list[dict]:
-    """Дизайнерські картки блоків «Схожі» та «Нещодавно переглянуті»."""
+    """Designer cards of the "similar" and "recently viewed" blocks."""
     rows: list[dict] = []
 
     for offset, row in enumerate(RELATED_CARDS):
@@ -949,7 +951,7 @@ def card_rows() -> list[dict]:
 
 
 def home_rows() -> list[dict]:
-    """Вісім товарів блоку trending із `data/home.ts`."""
+    """Eight products of the trending block from `data/home.ts`."""
     rows: list[dict] = []
 
     for order, row in enumerate(HOME_PRODUCTS, start=1):
@@ -1000,7 +1002,7 @@ def home_rows() -> list[dict]:
 
 
 def product_rows() -> list[dict]:
-    """Усі товари сіду; ``position`` — порядковий номер генерації."""
+    """All seed products; ``position`` is the generation order number."""
     rows = [*catalog_rows(), featured_row(), *card_rows(), *home_rows()]
     for position, row in enumerate(rows):
         row['fields']['position'] = position
@@ -1151,13 +1153,13 @@ def seed_products() -> int:
 
 
 class Command(BaseCommand):
-    help = 'Наповнює каталог даними моків фронтенду.'
+    help = 'Seeds the catalog with the frontend mock data.'
 
     def add_arguments(self, parser) -> None:
         parser.add_argument(
             '--reset',
             action='store_true',
-            help='Видалити дані каталогу перед заповненням.',
+            help='Delete catalog data before seeding.',
         )
 
     @transaction.atomic
@@ -1173,7 +1175,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'Локацій: {locations}, категорій: {categories}, продавців: {sellers}, '
-                f'банерів: {banners}, товарів: {products}.'
+                f'Locations: {locations}, categories: {categories}, sellers: {sellers}, '
+                f'banners: {banners}, products: {products}.'
             )
         )

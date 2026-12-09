@@ -1,9 +1,10 @@
-"""Ендпоінти каталогу: сторінка товарів і фасети категорії.
+"""Catalog endpoints: the product page and the category facets.
 
-``catalog_products`` повторює ``filterCatalogProducts`` + ``paginateCatalog``
-(``src/lib/filter-catalog.ts``), ``catalog_filters`` — статичний на категорію
-об'єкт ``CatalogCategoryFilters`` з ``src/data/catalog-filters.ts``: лічильники
-рахуються по всій категорії і не залежать від активних фільтрів.
+``catalog_products`` repeats ``filterCatalogProducts`` + ``paginateCatalog``
+(``src/lib/filter-catalog.ts``), ``catalog_filters`` returns the per-category
+static ``CatalogCategoryFilters`` object from ``src/data/catalog-filters.ts``:
+counters are computed over the whole category and do not depend on the active
+filters.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ CATEGORY_NOT_FOUND = 'category_not_found'
 
 
 def in_root_category(slug: str) -> Q:
-    """Товар належить кореневій категорії через підкатегорію або напряму."""
+    """The product belongs to a root category through a subcategory or directly."""
     return Q(category__parent_id=slug) | Q(category_id=slug, category__parent__isnull=True)
 
 
@@ -51,20 +52,20 @@ def catalog_scope() -> QuerySet[Product]:
 
 
 def price_bounds(scope: QuerySet[Product]) -> tuple[int, int]:
-    """Межі цін вибірки; порожня вибірка дає ``(0, 0)``."""
+    """Price bounds of the selection; an empty selection yields ``(0, 0)``."""
     stats = scope.order_by().aggregate(low=Min('price'), high=Max('price'))
     return stats['low'] or 0, stats['high'] or 0
 
 
 def price_window(query: CatalogQuery, bounds: tuple[int, int]) -> tuple[float, float]:
-    """``priceWindow``: пропущені межі беруться з категорії, перевернуті — міняються місцями."""
+    """``priceWindow``: missing bounds come from the category, inverted ones are swapped."""
     low = bounds[0] if query.min is None else query.min
     high = bounds[1] if query.max is None else query.max
     return min(low, high), max(low, high)
 
 
 def apply_filters(scope: QuerySet[Product], query: CatalogQuery) -> QuerySet[Product]:
-    """Підкатегорія — точний збіг, продавці — об'єднання, доставка — перетин."""
+    """Subcategory is an exact match, sellers are a union, delivery is an intersection."""
     items = scope
     if query.sub:
         items = items.filter(category_id=query.sub)
@@ -79,7 +80,7 @@ def apply_filters(scope: QuerySet[Product], query: CatalogQuery) -> QuerySet[Pro
 
 def category_missing(slug: str) -> HttpResponse:
     return error_response(
-        CATEGORY_NOT_FOUND, f'Категорію «{slug}» не знайдено.', 404, slug=slug
+        CATEGORY_NOT_FOUND, f'Category "{slug}" was not found.', 404, slug=slug
     )
 
 
@@ -126,7 +127,7 @@ def default_location_id() -> str:
 
 
 def dominant_location_id(scope: QuerySet[Product]) -> str:
-    """Найчастіша локація категорії; при нічиї — лексикографічно менший id."""
+    """The most frequent location of the category; ties go to the lexicographically smaller id."""
     rows = (
         scope.exclude(location_id=None)
         .order_by()
@@ -139,7 +140,7 @@ def dominant_location_id(scope: QuerySet[Product]) -> str:
 
 @require_GET
 def catalog_filters(request: HttpRequest) -> HttpResponse:
-    """``GET /api/catalog/filters`` -> ``CatalogCategoryFilters`` кореневої категорії."""
+    """``GET /api/catalog/filters`` -> ``CatalogCategoryFilters`` of the root category."""
     slug = (request.GET.get('category') or '').strip()
     category = Category.objects.filter(pk=slug).first() if slug else None
     if category is None or category.parent_id is not None:

@@ -1,8 +1,9 @@
-"""Перевірка ``seed_catalog``: база мусить повторювати моки фронтенду.
+"""Checks for ``seed_catalog``: the database must mirror the frontend mocks.
 
-Очікувані числа продубльовано літералами з
-`torba-marketplace-frontend/src/data/catalog-filters.ts` і `data/home.ts`,
-а не імпортовано з команди — інакше тест порівнював би сід сам із собою.
+The expected numbers are duplicated as literals from
+`torba-marketplace-frontend/src/data/catalog-filters.ts` and `data/home.ts`
+instead of being imported from the command - otherwise the test would compare
+the seed against itself.
 """
 
 from __future__ import annotations

@@ -1,17 +1,17 @@
-"""Моделі каталогу.
+"""Catalog models.
 
-Форма даних продиктована фронтендом (`torba-marketplace-frontend`):
+The data shape is dictated by the frontend (`torba-marketplace-frontend`):
 `src/types/home.ts`, `src/types/catalog.ts`, `src/types/catalog-filters.ts`,
 `src/config/categories.ts`, `src/config/locations.ts`, `src/data/product-page.ts`.
 
-Двомовні поля зберігаються парами ``*_uk`` / ``*_en`` і серіалізуються у
+Bilingual fields are stored as ``*_uk`` / ``*_en`` pairs and serialized into
 ``LocalizedText`` (``{"uk": ..., "en": ...}``).
 
-Гроші — цілі гривні (``Money.amount: number`` на фронті, `formatMoney` усе
-одно робить ``Math.round``), тож копійки у контракті не існують.
+Money is whole hryvnias (``Money.amount: number`` on the frontend, and
+`formatMoney` rounds anyway), so kopiykas do not exist in the contract.
 
-Ідентифікатори — слаги-рядки, бо фронт будує з них маршрути
-(``/product/<id>``) і ключі localStorage.
+Identifiers are slug strings, because the frontend builds routes
+(``/product/<id>``) and localStorage keys out of them.
 """
 
 from __future__ import annotations
@@ -21,48 +21,48 @@ from django.db import models
 
 
 class Availability(models.TextChoices):
-    IN_STOCK = 'in_stock', 'В наявності'
-    DELIVERY_DATE = 'delivery_date', 'Доставка до дати'
-    UNAVAILABLE = 'unavailable', 'Недоступно'
+    IN_STOCK = 'in_stock', 'In stock'
+    DELIVERY_DATE = 'delivery_date', 'Delivery by date'
+    UNAVAILABLE = 'unavailable', 'Unavailable'
 
 
 class Badge(models.TextChoices):
-    NEW = 'new', 'Новинка'
-    TREND = 'trend', 'Тренди'
-    RECOMMENDED = 'recommended', 'Торба рекомендує'
+    NEW = 'new', 'New'
+    TREND = 'trend', 'Trending'
+    RECOMMENDED = 'recommended', 'Torba recommends'
 
 
 class BannerVariant(models.TextChoices):
-    WIDE = 'wide', 'Широкий (карусель)'
-    SIDE = 'side', 'Бічний (промо)'
+    WIDE = 'wide', 'Wide (carousel)'
+    SIDE = 'side', 'Side (promo)'
 
 
 class TextTone(models.TextChoices):
-    DARK = 'dark', 'Темний текст'
-    LIGHT = 'light', 'Світлий текст'
+    DARK = 'dark', 'Dark text'
+    LIGHT = 'light', 'Light text'
 
 
 class Location(models.Model):
-    """Місто для перемикача міст і прив'язки товару/продавця."""
+    """A city for the city switcher and for product/seller binding."""
 
-    id = models.SlugField('ідентифікатор', max_length=80, primary_key=True)
-    city_uk = models.CharField('місто (укр)', max_length=120)
-    city_en = models.CharField('місто (англ)', max_length=120)
-    region_uk = models.CharField('область (укр)', max_length=160)
-    region_en = models.CharField('область (англ)', max_length=160)
+    id = models.SlugField('identifier', max_length=80, primary_key=True)
+    city_uk = models.CharField('city (uk)', max_length=120)
+    city_en = models.CharField('city (en)', max_length=120)
+    region_uk = models.CharField('region (uk)', max_length=160)
+    region_en = models.CharField('region (en)', max_length=160)
     popular_position = models.PositiveSmallIntegerField(
-        'порядок серед популярних',
+        'position among popular',
         null=True,
         blank=True,
-        help_text='Заповнено — місто потрапляє у блок популярних у своєму порядку.',
+        help_text='When filled, the city appears in the popular block in this order.',
     )
-    is_default = models.BooleanField('за замовчуванням', default=False)
-    position = models.PositiveSmallIntegerField('порядок', default=0)
+    is_default = models.BooleanField('default', default=False)
+    position = models.PositiveSmallIntegerField('position', default=0)
 
     class Meta:
         ordering = ('position', 'city_uk')
-        verbose_name = 'локація'
-        verbose_name_plural = 'локації'
+        verbose_name = 'location'
+        verbose_name_plural = 'locations'
         constraints = [
             models.UniqueConstraint(
                 fields=('is_default',),
@@ -76,32 +76,32 @@ class Location(models.Model):
 
 
 class Category(models.Model):
-    """Дворівневе дерево категорій: корінь -> підкатегорія."""
+    """A two-level category tree: root -> subcategory."""
 
-    slug = models.SlugField('слаг', max_length=120, primary_key=True)
-    name_uk = models.CharField('назва (укр)', max_length=160)
-    name_en = models.CharField('назва (англ)', max_length=160)
+    slug = models.SlugField('slug', max_length=120, primary_key=True)
+    name_uk = models.CharField('name (uk)', max_length=160)
+    name_en = models.CharField('name (en)', max_length=160)
     parent = models.ForeignKey(
         'self',
-        verbose_name='батьківська категорія',
+        verbose_name='parent category',
         null=True,
         blank=True,
         on_delete=models.CASCADE,
         related_name='children',
     )
-    position = models.PositiveSmallIntegerField('порядок', default=0)
-    icon_url = models.CharField('іконка', max_length=300, blank=True)
+    position = models.PositiveSmallIntegerField('position', default=0)
+    icon_url = models.CharField('icon', max_length=300, blank=True)
     featured_position = models.PositiveSmallIntegerField(
-        'порядок серед популярних',
+        'position among popular',
         null=True,
         blank=True,
-        help_text='Заповнено — категорія потрапляє у popularCategories на головній.',
+        help_text='When filled, the category appears in popularCategories on the home page.',
     )
 
     class Meta:
         ordering = ('position', 'name_uk')
-        verbose_name = 'категорія'
-        verbose_name_plural = 'категорії'
+        verbose_name = 'category'
+        verbose_name_plural = 'categories'
         indexes = [models.Index(fields=('parent', 'position'))]
 
     def __str__(self) -> str:
@@ -109,132 +109,132 @@ class Category(models.Model):
 
 
 class Seller(models.Model):
-    """Продавець. Рядки «255 продано» / «Відправка протягом 3 днів» рендеряться
-    з числових полів, щоб у базі не лежав відформатований текст."""
+    """A seller. Strings like "255 sold" / "Ships within 3 days" are rendered
+    from numeric fields so that no preformatted text is stored in the database."""
 
-    id = models.SlugField('ідентифікатор', max_length=120, primary_key=True)
-    name = models.CharField('назва', max_length=160)
-    avatar_url = models.CharField('аватар', max_length=300, blank=True)
-    verified = models.BooleanField('перевірений', default=False)
+    id = models.SlugField('identifier', max_length=120, primary_key=True)
+    name = models.CharField('name', max_length=160)
+    avatar_url = models.CharField('avatar', max_length=300, blank=True)
+    verified = models.BooleanField('verified', default=False)
     location = models.ForeignKey(
         Location,
-        verbose_name='локація',
+        verbose_name='location',
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name='sellers',
     )
     joined_year = models.PositiveSmallIntegerField(
-        'на Торбі з року', null=True, blank=True
+        'on Torba since year', null=True, blank=True
     )
-    sold_count = models.PositiveIntegerField('продано', null=True, blank=True)
+    sold_count = models.PositiveIntegerField('sold', null=True, blank=True)
     dispatch_days = models.PositiveSmallIntegerField(
-        'днів на відправку', null=True, blank=True
+        'dispatch days', null=True, blank=True
     )
     position = models.PositiveSmallIntegerField(
-        'порядок',
+        'position',
         default=0,
-        help_text='Порядок у сайдбарі фільтрів; лічильники на нього не впливають.',
+        help_text='Order in the filters sidebar; counters do not affect it.',
     )
 
     class Meta:
         ordering = ('position', 'id')
-        verbose_name = 'продавець'
-        verbose_name_plural = 'продавці'
+        verbose_name = 'seller'
+        verbose_name_plural = 'sellers'
 
     def __str__(self) -> str:
         return self.name
 
 
 class Product(models.Model):
-    """Товар. Один рядок обслуговує і картку (HomeProduct/CatalogProduct),
-    і сторінку товару (ProductDetail)."""
+    """A product. A single row serves both the card (HomeProduct/CatalogProduct)
+    and the product page (ProductDetail)."""
 
-    id = models.SlugField('ідентифікатор', max_length=160, primary_key=True)
-    title_uk = models.CharField('назва (укр)', max_length=200)
-    title_en = models.CharField('назва (англ)', max_length=200)
+    id = models.SlugField('identifier', max_length=160, primary_key=True)
+    title_uk = models.CharField('title (uk)', max_length=200)
+    title_en = models.CharField('title (en)', max_length=200)
     brand = models.CharField(
-        'бренд',
+        'brand',
         max_length=160,
         blank=True,
-        help_text='Порожньо — на сторінці товару показується назва продавця.',
+        help_text='When empty, the seller name is shown on the product page.',
     )
-    variant_uk = models.CharField('варіант (укр)', max_length=200, blank=True)
-    variant_en = models.CharField('варіант (англ)', max_length=200, blank=True)
+    variant_uk = models.CharField('variant (uk)', max_length=200, blank=True)
+    variant_en = models.CharField('variant (en)', max_length=200, blank=True)
 
     category = models.ForeignKey(
         Category,
-        verbose_name='категорія',
+        verbose_name='category',
         on_delete=models.PROTECT,
         related_name='products',
-        help_text='Листок дерева: для товарів каталогу — підкатегорія.',
+        help_text='A leaf of the tree: for catalog products it is a subcategory.',
     )
     seller = models.ForeignKey(
         Seller,
-        verbose_name='продавець',
+        verbose_name='seller',
         on_delete=models.PROTECT,
         related_name='products',
     )
     location = models.ForeignKey(
         Location,
-        verbose_name='локація',
+        verbose_name='location',
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name='products',
     )
 
-    price = models.PositiveIntegerField('ціна, грн', validators=[MinValueValidator(0)])
-    old_price = models.PositiveIntegerField('стара ціна, грн', null=True, blank=True)
+    price = models.PositiveIntegerField('price, UAH', validators=[MinValueValidator(0)])
+    old_price = models.PositiveIntegerField('old price, UAH', null=True, blank=True)
 
-    badge = models.CharField('бейдж', max_length=16, choices=Badge, blank=True)
+    badge = models.CharField('badge', max_length=16, choices=Badge, blank=True)
     availability = models.CharField(
-        'наявність',
+        'availability',
         max_length=16,
         choices=Availability,
         default=Availability.IN_STOCK,
     )
     available_from = models.DateField(
-        'дата доставки',
+        'delivery date',
         null=True,
         blank=True,
-        help_text='Використовується, коли наявність = «Доставка до дати».',
+        help_text='Used when availability = "Delivery by date".',
     )
 
-    has_delivery = models.BooleanField('доставка', default=False)
-    has_pickup = models.BooleanField('самовивіз', default=False)
+    has_delivery = models.BooleanField('delivery', default=False)
+    has_pickup = models.BooleanField('pickup', default=False)
     free_delivery_from = models.PositiveIntegerField(
-        'безкоштовна доставка від, грн', null=True, blank=True
+        'free delivery from, UAH', null=True, blank=True
     )
-    delivery_eta = models.DateField('очікувана доставка', null=True, blank=True)
+    delivery_eta = models.DateField('expected delivery', null=True, blank=True)
 
-    description_title_uk = models.CharField('опис: заголовок (укр)', max_length=200, blank=True)
-    description_title_en = models.CharField('опис: заголовок (англ)', max_length=200, blank=True)
-    description_lead_uk = models.TextField('опис: лід (укр)', blank=True)
-    description_lead_en = models.TextField('опис: лід (англ)', blank=True)
-    description_rest_uk = models.TextField('опис: продовження (укр)', blank=True)
-    description_rest_en = models.TextField('опис: продовження (англ)', blank=True)
+    description_title_uk = models.CharField('description: title (uk)', max_length=200, blank=True)
+    description_title_en = models.CharField('description: title (en)', max_length=200, blank=True)
+    description_lead_uk = models.TextField('description: lead (uk)', blank=True)
+    description_lead_en = models.TextField('description: lead (en)', blank=True)
+    description_rest_uk = models.TextField('description: rest (uk)', blank=True)
+    description_rest_en = models.TextField('description: rest (en)', blank=True)
 
     in_catalog = models.BooleanField(
-        'у каталозі',
+        'in catalog',
         default=True,
-        help_text='Бере участь у /api/catalog/products і фасетах.',
+        help_text='Participates in /api/catalog/products and in facets.',
     )
     home_position = models.PositiveSmallIntegerField(
-        'порядок на головній',
+        'position on the home page',
         null=True,
         blank=True,
-        help_text='Заповнено — товар потрапляє у trending на головній.',
+        help_text='When filled, the product appears in trending on the home page.',
     )
     position = models.PositiveIntegerField(
-        'порядок', default=0, help_text='Сортування «Рекомендовані».'
+        'position', default=0, help_text='Sorting for "Recommended".'
     )
-    created_at = models.DateTimeField('створено')
+    created_at = models.DateTimeField('created at')
 
     class Meta:
         ordering = ('position', 'id')
-        verbose_name = 'товар'
-        verbose_name_plural = 'товари'
+        verbose_name = 'product'
+        verbose_name_plural = 'products'
         indexes = [
             models.Index(fields=('in_catalog', 'category')),
             models.Index(fields=('category', 'price')),
@@ -252,54 +252,52 @@ class Product(models.Model):
 
 
 class ProductImage(models.Model):
-    """Галерея товару. Перше зображення — обкладинка картки."""
+    """Product gallery. The first image is the card cover."""
 
     product = models.ForeignKey(
         Product,
-        verbose_name='товар',
+        verbose_name='product',
         on_delete=models.CASCADE,
         related_name='images',
     )
-    url = models.CharField('шлях', max_length=300)
-    position = models.PositiveSmallIntegerField('порядок', default=0)
+    url = models.CharField('path', max_length=300)
+    position = models.PositiveSmallIntegerField('position', default=0)
 
     class Meta:
         ordering = ('position', 'id')
-        verbose_name = 'зображення'
-        verbose_name_plural = 'зображення'
+        verbose_name = 'image'
+        verbose_name_plural = 'images'
         constraints = [
             models.UniqueConstraint(
                 fields=('product', 'position'), name='catalog_image_position_unique'
             )
         ]
 
-    def __str__(self) -> str:
-        return self.url
-
 
 class ProductSpec(models.Model):
-    """Характеристика товару.
+    """A product specification.
 
-    ``label_uk`` — семантичний ключ: фронт шукає «Колір» і «Матеріали»,
-    щоб зібрати ``CartDraft.variant`` (`src/lib/cart-draft.ts`).
+    ``label_uk`` is a semantic key: the frontend looks up the Ukrainian labels
+    for colour and materials to assemble ``CartDraft.variant``
+    (`src/lib/cart-draft.ts`).
     """
 
     product = models.ForeignKey(
         Product,
-        verbose_name='товар',
+        verbose_name='product',
         on_delete=models.CASCADE,
         related_name='specs',
     )
-    label_uk = models.CharField('назва (укр)', max_length=120)
-    label_en = models.CharField('назва (англ)', max_length=120)
-    value_uk = models.CharField('значення (укр)', max_length=300)
-    value_en = models.CharField('значення (англ)', max_length=300)
-    position = models.PositiveSmallIntegerField('порядок', default=0)
+    label_uk = models.CharField('label (uk)', max_length=120)
+    label_en = models.CharField('label (en)', max_length=120)
+    value_uk = models.CharField('value (uk)', max_length=300)
+    value_en = models.CharField('value (en)', max_length=300)
+    position = models.PositiveSmallIntegerField('position', default=0)
 
     class Meta:
         ordering = ('position', 'id')
-        verbose_name = 'характеристика'
-        verbose_name_plural = 'характеристики'
+        verbose_name = 'specification'
+        verbose_name_plural = 'specifications'
         constraints = [
             models.UniqueConstraint(
                 fields=('product', 'position'), name='catalog_spec_position_unique'
@@ -311,24 +309,24 @@ class ProductSpec(models.Model):
 
 
 class Banner(models.Model):
-    """Банер головної сторінки."""
+    """A home page banner."""
 
-    id = models.SlugField('ідентифікатор', max_length=120, primary_key=True)
-    title_uk = models.CharField('заголовок (укр)', max_length=200)
-    title_en = models.CharField('заголовок (англ)', max_length=200)
-    subtitle_uk = models.CharField('підзаголовок (укр)', max_length=300, blank=True)
-    subtitle_en = models.CharField('підзаголовок (англ)', max_length=300, blank=True)
-    href = models.CharField('посилання', max_length=300)
-    image_url = models.CharField('зображення', max_length=300)
-    variant = models.CharField('вид', max_length=8, choices=BannerVariant)
-    text_tone = models.CharField('тон тексту', max_length=8, choices=TextTone, blank=True)
-    position = models.PositiveSmallIntegerField('порядок', default=0)
-    is_active = models.BooleanField('активний', default=True)
+    id = models.SlugField('identifier', max_length=120, primary_key=True)
+    title_uk = models.CharField('title (uk)', max_length=200)
+    title_en = models.CharField('title (en)', max_length=200)
+    subtitle_uk = models.CharField('subtitle (uk)', max_length=300, blank=True)
+    subtitle_en = models.CharField('subtitle (en)', max_length=300, blank=True)
+    href = models.CharField('link', max_length=300)
+    image_url = models.CharField('image', max_length=300)
+    variant = models.CharField('variant', max_length=8, choices=BannerVariant)
+    text_tone = models.CharField('text tone', max_length=8, choices=TextTone, blank=True)
+    position = models.PositiveSmallIntegerField('position', default=0)
+    is_active = models.BooleanField('active', default=True)
 
     class Meta:
         ordering = ('position', 'id')
-        verbose_name = 'банер'
-        verbose_name_plural = 'банери'
+        verbose_name = 'banner'
+        verbose_name_plural = 'banners'
 
     def __str__(self) -> str:
         return self.title_uk
