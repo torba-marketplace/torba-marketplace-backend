@@ -1,53 +1,83 @@
 from django.contrib import admin
 
-from apps.catalog.models import Category, Location, Product, Seller
+from apps.catalog.models import (
+    Banner,
+    Category,
+    Location,
+    Product,
+    ProductImage,
+    ProductSpec,
+    Seller,
+)
 
 
 @admin.register(Location)
 class LocationAdmin(admin.ModelAdmin):
-    list_display = ('name', 'slug')
-    prepopulated_fields = {'slug': ('name',)}
-    search_fields = ('name', 'slug')
+    list_display = (
+        'city_uk',
+        'id',
+        'region_uk',
+        'popular_position',
+        'is_default',
+        'position',
+    )
+    list_filter = ('is_default',)
+    search_fields = ('id', 'city_uk', 'city_en', 'region_uk', 'region_en')
 
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'slug', 'parent', 'position')
+    list_display = ('name_uk', 'slug', 'parent', 'position', 'featured_position')
     list_filter = ('parent',)
-    prepopulated_fields = {'slug': ('name',)}
-    search_fields = ('name', 'slug')
+    search_fields = ('slug', 'name_uk', 'name_en')
 
 
 @admin.register(Seller)
 class SellerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'slug', 'location', 'rating', 'is_verified')
-    list_filter = ('is_verified', 'location')
-    prepopulated_fields = {'slug': ('name',)}
-    search_fields = ('name', 'slug')
+    list_display = ('name', 'id', 'location', 'verified', 'sold_count')
+    list_filter = ('verified', 'location')
+    search_fields = ('id', 'name')
+
+
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 1
+
+
+class ProductSpecInline(admin.TabularInline):
+    model = ProductSpec
+    extra = 1
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
-        'title',
+        'title_uk',
+        'id',
         'category',
         'seller',
         'price',
-        'in_stock',
-        'is_active',
+        'availability',
+        'in_catalog',
+        'home_position',
     )
     list_filter = (
-        'is_active',
-        'in_stock',
+        'in_catalog',
+        'availability',
+        'badge',
         'has_delivery',
         'has_pickup',
-        'is_new',
-        'is_trending',
-        'is_torba_choice',
         'category',
         'seller',
     )
     list_select_related = ('category', 'seller')
-    prepopulated_fields = {'slug': ('title',)}
-    search_fields = ('title', 'slug')
-    autocomplete_fields = ('category', 'seller')
+    search_fields = ('id', 'title_uk', 'title_en')
+    autocomplete_fields = ('category', 'seller', 'location')
+    inlines = (ProductImageInline, ProductSpecInline)
+
+
+@admin.register(Banner)
+class BannerAdmin(admin.ModelAdmin):
+    list_display = ('title_uk', 'id', 'variant', 'position', 'is_active')
+    list_filter = ('variant', 'is_active')
+    search_fields = ('id', 'title_uk', 'title_en')
