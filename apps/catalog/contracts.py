@@ -1,12 +1,12 @@
-"""Python-дзеркало типів фронтенду.
+"""Python mirror of the frontend types.
 
-Джерело правди — `torba-marketplace-frontend`:
+The source of truth is `torba-marketplace-frontend`:
 ``src/types/home.ts``, ``src/types/catalog.ts``, ``src/types/catalog-filters.ts``,
 ``src/config/categories.ts``, ``src/config/locations.ts``, ``src/data/product-page.ts``,
 ``src/lib/catalog-query.ts``, ``src/lib/filter-catalog.ts``.
 
-Міняєш тип тут — міняєш і відповідний `.ts`, інакше фронт тихо зламається:
-TypeScript не бачить відповіді API.
+Change a type here and you must change the matching `.ts`, otherwise the
+frontend breaks silently: TypeScript does not see the API response.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ class Money(TypedDict):
 
 
 class HomeProduct(TypedDict):
-    """``src/types/home.ts``. ``title`` — плаский рядок, не LocalizedText."""
+    """``src/types/home.ts``. ``title`` is a flat string, not LocalizedText."""
 
     id: str
     title: str
@@ -80,8 +80,8 @@ CatalogPageSlice = TypedDict(
         'total': int,
     },
 )
-"""``src/lib/filter-catalog.ts``: ``paginateCatalog``. Ключ ``from`` —
-зарезервоване слово Python, тому тип оголошено функціональним синтаксисом."""
+"""``src/lib/filter-catalog.ts``: ``paginateCatalog``. The ``from`` key is a
+reserved Python word, so the type is declared with the functional syntax."""
 
 
 class CatalogFilterCount(TypedDict):
@@ -107,8 +107,8 @@ class CatalogPriceFilter(TypedDict):
 
 
 class CatalogCategoryFilters(TypedDict):
-    """``src/types/catalog-filters.ts``. Лічильники — по всій категорії,
-    вони не залежать від активних фільтрів (так само як у мок-даних фронту)."""
+    """``src/types/catalog-filters.ts``. Counters cover the whole category and
+    do not depend on the active filters (same as in the frontend mock data)."""
 
     categorySlug: str
     totalCount: int

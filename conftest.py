@@ -1,8 +1,8 @@
-"""Налаштування оточення для pytest.
+"""Environment setup for pytest.
 
-``config.settings`` читає ``DJANGO_SECRET_KEY`` як обовʼязкову змінну, а ``.env``
-у git не зберігається. Root-рівневий conftest імпортується до ``django.setup()``,
-тому тут можна підставити тестове значення, не послаблюючи продакшн.
+``config.settings`` reads ``DJANGO_SECRET_KEY`` as a required variable, and ``.env``
+is not stored in git. The root-level conftest is imported before ``django.setup()``,
+so a test value can be injected here without weakening production.
 """
 
 import os

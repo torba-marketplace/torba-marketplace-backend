@@ -1,4 +1,4 @@
-"""Тести ендпоінтів сторінки товару та балк-карток."""
+"""Tests for the product page and bulk card endpoints."""
 
 from __future__ import annotations
 

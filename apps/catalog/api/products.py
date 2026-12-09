@@ -1,13 +1,13 @@
-"""Ендпоінти сторінки товару.
+"""Product page endpoints.
 
-``GET /api/products/<product_id>`` віддає ``ProductDetail`` із
-``src/data/product-page.ts``: сам товар, продавця, характеристики та два блоки
-карток — «схожі» й «нещодавні» з тієї ж кореневої категорії.
+``GET /api/products/<product_id>`` returns ``ProductDetail`` from
+``src/data/product-page.ts``: the product itself, its seller, its specs and two
+card blocks — "similar" and "recent" from the same root category.
 
-``GET /api/products/cards?ids=a,b,c`` розвʼязує список id у ``RelatedCard``
-одним запитом: фронт тримає історію переглядів у localStorage
-(``src/lib/shop-lists.ts``) і мусив би інакше смикати детальний ендпоінт на
-кожен id окремо.
+``GET /api/products/cards?ids=a,b,c`` resolves a list of ids into ``RelatedCard``
+in a single query: the frontend keeps the view history in localStorage
+(``src/lib/shop-lists.ts``) and would otherwise have to hit the detail endpoint
+once per id.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def cards_queryset() -> QuerySet[Product]:
 
 
 def root_tree_cards(root: Category, exclude_id: str) -> QuerySet[Product]:
-    """Товари кореневої категорії разом із її підкатегоріями, без самого товару."""
+    """Products of the root category together with its subcategories, excluding the product itself."""
     return cards_queryset().filter(
         Q(category=root) | Q(category__parent=root)
     ).exclude(id=exclude_id)
@@ -80,7 +80,7 @@ def seller_block(product: Product) -> ProductSeller:
 
 
 def description_block(product: Product) -> ProductDescription | None:
-    """Ключ ``description`` зникає повністю, якщо немає ні заголовка, ні ліду."""
+    """The ``description`` key disappears entirely when there is neither a title nor a lead."""
     title = loc.optional_field(product, 'description_title')
     lead = loc.optional_field(product, 'description_lead')
     if title is None and lead is None:
@@ -146,7 +146,7 @@ def product_payload(product: Product, lang: AppLocale) -> ProductDetail:
 
 
 def read_card_ids(request: HttpRequest) -> list[str]:
-    """``?ids=a,b&ids=c`` -> ``['a', 'b', 'c']``: дублі схлопуються, порядок живий."""
+    """``?ids=a,b&ids=c`` -> ``['a', 'b', 'c']``: duplicates collapse, order is kept."""
     tokens: list[str] = []
     for raw in request.GET.getlist('ids'):
         for token in raw.split(','):
@@ -158,18 +158,18 @@ def read_card_ids(request: HttpRequest) -> list[str]:
 
 @require_GET
 def product_detail(request: HttpRequest, product_id: str) -> HttpResponse:
-    """Сторінка товару ``src/app/product/[id]``."""
+    """Product page ``src/app/product/[id]``."""
     product = detail_queryset().filter(id=product_id).first()
     if product is None:
         return error_response(
-            'product_not_found', f'Товар «{product_id}» не знайдено', 404
+            'product_not_found', f'Product "{product_id}" was not found.', 404
         )
     return json_response(product_payload(product, read_locale(request)))
 
 
 @require_GET
 def product_cards(request: HttpRequest) -> HttpResponse:
-    """Балк-картки за списком id. Невідомі id просто не потрапляють у відповідь."""
+    """Bulk cards by a list of ids. Unknown ids simply do not reach the response."""
     ids = read_card_ids(request)
     if not ids:
         return json_response({'items': []})

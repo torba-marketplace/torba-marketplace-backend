@@ -1,8 +1,8 @@
-"""Ендпоінти головної сторінки та довідників.
+"""Home page and reference data endpoints.
 
-``GET /api/home`` віддає ``HomeFeed`` (``src/types/home.ts``),
-``GET /api/categories`` — дерево ``CatalogCategory[]`` (``src/config/categories.ts``),
-``GET /api/locations`` — ``LocationsResponse`` для перемикача міст
+``GET /api/home`` returns ``HomeFeed`` (``src/types/home.ts``),
+``GET /api/categories`` returns the ``CatalogCategory[]`` tree (``src/config/categories.ts``),
+``GET /api/locations`` returns ``LocationsResponse`` for the city switcher
 (``src/config/locations.ts``).
 """
 
@@ -28,8 +28,8 @@ from apps.catalog.models import Banner, Category, Location, Product
 
 
 def home_banner(banner: Banner) -> HomeBanner:
-    """``subtitle`` і ``textTone`` — опційні: порожнє значення не стає ключем
-    із ``null``, а зникає з відповіді."""
+    """``subtitle`` and ``textTone`` are optional: an empty value does not become a
+    key with ``null``, it disappears from the response."""
     payload: HomeBanner = {
         'id': banner.id,
         'title': loc.field(banner, 'title'),
@@ -46,7 +46,7 @@ def home_banner(banner: Banner) -> HomeBanner:
 
 
 def home_category(category: Category) -> HomeCategory:
-    """``id`` дорівнює слагу: фронт тримає обидва ключі в ``HomeCategory``."""
+    """``id`` equals the slug: the frontend keeps both keys in ``HomeCategory``."""
     return {
         'id': category.slug,
         'slug': category.slug,
@@ -93,8 +93,8 @@ def home_feed(request: HttpRequest) -> JsonResponse:
 def categories(request: HttpRequest) -> JsonResponse:
     """``GET /api/categories`` -> ``CatalogCategory[]``.
 
-    Дерево збирається в памʼяті з одного запиту, тому діти не тягнуть
-    окремий SELECT на кожен корінь.
+    The tree is assembled in memory from a single query, so children do not
+    trigger a separate SELECT per root.
     """
     rows = list(Category.objects.order_by('position', 'slug'))
     roots: list[CatalogCategory] = []
@@ -115,8 +115,8 @@ def categories(request: HttpRequest) -> JsonResponse:
 def locations(request: HttpRequest) -> JsonResponse:
     """``GET /api/locations`` -> ``LocationsResponse``.
 
-    ``popular`` і ``defaultLocationId`` рахуються з того самого набору рядків,
-    щоб не робити три запити заради одного довідника.
+    ``popular`` and ``defaultLocationId`` are computed from the same set of rows,
+    so one reference list does not cost three queries.
     """
     rows = list(Location.objects.order_by('position', 'city_uk'))
     default_id = next((row.id for row in rows if row.is_default), '')

@@ -1,8 +1,8 @@
-"""Тести ендпоінтів каталогу.
+"""Tests for the catalog endpoints.
 
-Фікстури локальні для файлу: спільного conftest з даними у проєкті немає.
-Очікування звірені з ``src/lib/catalog-query.ts``, ``src/lib/filter-catalog.ts``
-та ``src/types/catalog-filters.ts`` фронтенду.
+The fixtures are local to this file: the project has no shared conftest with data.
+Expectations are cross-checked against the frontend ``src/lib/catalog-query.ts``,
+``src/lib/filter-catalog.ts`` and ``src/types/catalog-filters.ts``.
 """
 
 from __future__ import annotations

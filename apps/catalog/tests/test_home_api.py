@@ -1,6 +1,6 @@
-"""Тести ендпоінтів головної: ``/api/home``, ``/api/categories``, ``/api/locations``.
+"""Tests for the home endpoints: ``/api/home``, ``/api/categories``, ``/api/locations``.
 
-Дані створюються фікстурами цього файлу, спільного conftest із даними немає.
+Data is created by fixtures in this file; there is no shared conftest with data.
 """
 
 from __future__ import annotations

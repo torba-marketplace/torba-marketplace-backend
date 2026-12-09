@@ -11,7 +11,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Спочатку лише залежності — цей шар кешується, поки не змінився uv.lock
+# Dependencies first: this layer stays cached until uv.lock changes
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
