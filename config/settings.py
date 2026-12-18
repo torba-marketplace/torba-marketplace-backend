@@ -162,8 +162,18 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'auth_login': '10/min',  # per IP
         'auth_refresh': '30/min',
+        'auth_register': '5/min',
+        'auth_google': '20/min',
     },
 }
+
+# OAuth client IDs whose Google ID tokens we accept (web, and later iOS/Android),
+# comma-separated. Empty → /api/auth/google answers 503.
+GOOGLE_CLIENT_IDS = [
+    client_id.strip()
+    for client_id in os.environ.get('GOOGLE_CLIENT_IDS', '').split(',')
+    if client_id.strip()
+]
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),

@@ -108,7 +108,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.phone = self.phone or None
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        # Blank form values become NULL, otherwise "" would collide on unique.
         self.email = normalize_email(self.email)
         self.phone = self.phone or None
         super().save(*args, **kwargs)
@@ -118,3 +117,33 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_short_name(self) -> str:
         return self.first_name
+
+
+class SocialAccount(models.Model):
+    """A sign-in through an external provider, linked to a user.
+
+    The provider's user id (``uid``, e.g. Google's ``sub``) is the identity:
+    the email can change on the provider side, the id never does.
+    """
+
+    class Provider(models.TextChoices):
+        GOOGLE = 'google', 'Google'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='social_accounts')
+    provider = models.CharField(max_length=20, choices=Provider.choices)
+    uid = models.CharField('provider user id', max_length=255)
+    email = models.EmailField(blank=True, help_text='Email from the provider at last sign-in.')
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'social account'
+        verbose_name_plural = 'social accounts'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['provider', 'uid'], name='accounts_social_provider_uid_unique'
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f'{self.get_provider_display()}: {self.email or self.uid}'

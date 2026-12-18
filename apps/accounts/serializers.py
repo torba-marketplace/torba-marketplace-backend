@@ -3,11 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers, status
 from rest_framework.exceptions import Throttled
 
 from apps.accounts import throttling
-from apps.accounts.models import User
+from apps.accounts.models import User, normalize_email
+from apps.accounts.phone import normalize_phone
 from apps.accounts.roles import get_user_roles
 from apps.common.exceptions import ApiError
 
@@ -59,8 +62,7 @@ class LoginSerializer(serializers.Serializer):
         )
         if user is None:
             throttling.register_failed_login(login)
-            # One answer for "no such account" and "wrong password", so the
-            # endpoint can't be used to check who is registered.
+        
             raise ApiError(
                 'invalid_credentials',
                 'Incorrect login or password.',
@@ -82,3 +84,53 @@ class TokenPairSerializer(serializers.Serializer):
 
 class AuthResponseSerializer(TokenPairSerializer):
     user = UserSerializer()
+
+
+class RegisterSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    phone = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+        max_length=32,
+        help_text='Ukrainian number in any common format; stored as +380XXXXXXXXX.',
+    )
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+    first_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
+    last_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
+
+    def validate_email(self, value: str | None) -> str | None:
+        return normalize_email(value)
+
+    def validate_phone(self, value: str | None) -> str | None:
+        if not value:
+            return None
+        try:
+            return normalize_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from None
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs.get('email') and not attrs.get('phone'):
+            raise serializers.ValidationError('Enter an email or a phone number.')
+        candidate = User(
+            email=attrs.get('email'),
+            phone=attrs.get('phone'),
+            first_name=attrs.get('first_name', ''),
+            last_name=attrs.get('last_name', ''),
+        )
+        try:
+            validate_password(attrs['password'], user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': exc.messages}) from None
+        return attrs
+
+
+class GoogleSignInSerializer(serializers.Serializer):
+    id_token = serializers.CharField(
+        help_text='The "credential" string from Google Identity Services on the frontend.'
+    )
+
+
+class GoogleAuthResponseSerializer(AuthResponseSerializer):
+    created = serializers.BooleanField(help_text='True if the account was just created.')

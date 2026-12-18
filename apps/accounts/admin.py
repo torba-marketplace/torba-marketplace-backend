@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from apps.accounts.models import User
+from apps.accounts.models import SocialAccount, User
 from apps.accounts.phone import normalize_phone
 
 
@@ -38,8 +38,25 @@ class AdminUserChangeForm(_ContactsMixin, UserChangeForm):
     phone = forms.CharField(required=False, max_length=32)
 
 
+class SocialAccountInline(admin.TabularInline):
+    model = SocialAccount
+    extra = 0
+    fields = ('provider', 'uid', 'email', 'created_at', 'last_login_at')
+    readonly_fields = fields
+    can_delete = True
+
+    def has_add_permission(self, request, obj=None) -> bool:
+        return False
+
+
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
+    inlines = [SocialAccountInline]
+
+    def get_inlines(self, request, obj):
+        # Social accounts appear by signing in, so there is nothing to show
+        # (or fill in) on the "add user" page.
+        return self.inlines if obj is not None else []
     form = AdminUserChangeForm
     add_form = AdminUserCreationForm
 
