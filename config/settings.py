@@ -176,6 +176,12 @@ GOOGLE_CLIENT_IDS = [
     if client_id.strip()
 ]
 
+# Test mode from the seller task: let draft/pending shops publish products.
+# Keep it off in production.
+SELLER_DRAFT_CAN_PUBLISH = os.environ.get('SELLER_DRAFT_CAN_PUBLISH', '').lower() in (
+    '1', 'true', 'yes',
+)
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),

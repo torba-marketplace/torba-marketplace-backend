@@ -105,6 +105,13 @@ class Shop(models.Model):
         help_text='Public storefront in the catalog; created when the shop goes live.',
     )
 
+    products_hidden_by_block = models.JSONField(
+        default=list,
+        blank=True,
+        editable=False,
+        help_text='Products the block took out of the catalog; unblocking returns only these.',
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -21,6 +21,7 @@ from rest_framework import status as http
 
 from apps.catalog.models import Seller as CatalogSeller
 from apps.common.exceptions import ApiError
+from apps.sellers import catalog_sync
 from apps.sellers.models import Shop, ShopStatusLog, clean_name, legal_data_errors, name_key
 from apps.sellers.slugs import unique_slug
 
@@ -178,6 +179,8 @@ def update_shop(shop: Shop, changes: dict[str, Any], by: Any) -> Shop:
 
         if shop.status == Status.ACTIVE and legal_changed:
             _move(shop, Status.PENDING, by, RECHECK_COMMENT, keep_comment=True)
+        else:
+            catalog_sync.sync_catalog_seller(shop)
     return shop
 
 
@@ -196,6 +199,7 @@ def _move(shop: Shop, to: str, by: Any, comment: str = '', *, keep_comment: bool
     shop.save(update_fields=['status', 'status_before_block', 'moderation_comment',
                              'status_changed_at', 'updated_at'])
     _log(shop, from_status, by, comment)
+    catalog_sync.sync_catalog_seller(shop)
     return shop
 
 
@@ -248,7 +252,9 @@ def block_shop(shop: Shop, by: Any, reason: str) -> Shop:
     if shop.status == Status.BLOCKED:
         raise _invalid_status(shop, 'block')
     shop.status_before_block = shop.status
-    return _move(shop, Status.BLOCKED, by, reason)
+    shop = _move(shop, Status.BLOCKED, by, reason)
+    catalog_sync.hide_products(shop)
+    return shop
 
 
 @transaction.atomic
@@ -258,4 +264,6 @@ def unblock_shop(shop: Shop, by: Any) -> Shop:
         raise _invalid_status(shop, 'unblock')
     to = shop.status_before_block or Status.DRAFT
     shop.status_before_block = ''
-    return _move(shop, to, by)
+    shop = _move(shop, to, by)
+    catalog_sync.restore_products(shop)
+    return shop
