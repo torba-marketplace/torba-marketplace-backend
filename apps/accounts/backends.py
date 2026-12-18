@@ -11,19 +11,30 @@ from apps.accounts.models import normalize_email
 from apps.accounts.phone import normalize_phone
 
 
-def find_user_by_login(login: str | None) -> Any | None:
-    """Find a user by an email or a phone number typed in any common format."""
-    User = get_user_model()
+def canonical_login(login: str | None) -> tuple[str, str] | None:
+    """``('email', 'a@b.com')`` or ``('phone', '+380...')``; None if it is neither.
+
+    Every way of typing the same contact gives the same result.
+    """
     login = (login or '').strip()
     if not login:
         return None
     if '@' in login:
-        return User._default_manager.filter(email=normalize_email(login)).first()
+        email = normalize_email(login)
+        return ('email', email) if email else None
     try:
-        phone = normalize_phone(login)
+        return ('phone', normalize_phone(login))
     except ValidationError:
         return None
-    return User._default_manager.filter(phone=phone).first()
+
+
+def find_user_by_login(login: str | None) -> Any | None:
+    """Find a user by an email or a phone number typed in any common format."""
+    canonical = canonical_login(login)
+    if canonical is None:
+        return None
+    field, value = canonical
+    return get_user_model()._default_manager.filter(**{field: value}).first()
 
 
 class EmailOrPhoneBackend(ModelBackend):

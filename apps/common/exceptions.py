@@ -10,9 +10,10 @@ messages, so the frontend can highlight the exact inputs.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
-from rest_framework import exceptions, status
+from rest_framework import exceptions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
@@ -81,6 +82,8 @@ def api_exception_handler(exc: Exception, context: dict) -> Response | None:
             'code': _first_code(exc.get_codes()) or 'error',
             'message': str(exc.detail),
         }
+        if isinstance(exc, exceptions.Throttled) and exc.wait is not None:
+            body['retry_after'] = math.ceil(exc.wait)  # seconds, for a UI timer
     else:  # Http404 / PermissionDenied from Django, already converted by DRF
         detail = response.data.get('detail', '') if isinstance(response.data, dict) else ''
         body = {
@@ -90,3 +93,22 @@ def api_exception_handler(exc: Exception, context: dict) -> Response | None:
 
     response.data = {'error': body}
     return response
+
+
+class ErrorDetailSerializer(serializers.Serializer):
+    """OpenAPI description of the error body."""
+
+    code = serializers.CharField()
+    message = serializers.CharField()
+    fields = serializers.DictField(
+        child=serializers.ListField(child=serializers.CharField()),
+        required=False,
+        help_text='Validation errors per field.',
+    )
+    retry_after = serializers.IntegerField(
+        required=False, help_text='Seconds to wait (rate limits).'
+    )
+
+
+class ErrorSerializer(serializers.Serializer):
+    error = ErrorDetailSerializer()
